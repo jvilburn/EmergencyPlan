@@ -71,30 +71,28 @@ export function browserOf(userAgent: string, brands: string[]): string
 const WindowsBox = `"Windows protected your PC", click <b>More info</b>, then <b>Run anyway</b>`;
 
 /**
- * The steps from the download to the app starting, for each browser browserOf names: what that
- * browser and Windows say about an installer they do not know, and what to click. Each is what
- * the browser showed for this installer when it was tried. The page adds a last step, the same
- * for all.
+ * The steps from the download's start to the app starting, for each browser browserOf names:
+ * what that browser and Windows say about an installer they do not know, in the words to look
+ * for, and what to click. Each is what the browser showed for this installer when it was tried.
+ * The page adds a last step, the same for all.
  */
 export const Steps: Record<string, string[]> = {
     edge: [
-        "Click the download above.",
-        `Edge says the file "isn't commonly downloaded". Click the three dots (<b>...</b>) beside that message, then <b>Keep</b>.`,
+        `Edge says the file <b>"isn't commonly downloaded"</b>. Click the three dots (<b>...</b>) beside that message, then <b>Keep</b>.`,
         "In the box that opens, click the small arrow on the <b>Delete</b> button, then <b>Keep anyway</b>.",
         "Click <b>Open file</b>.",
     ],
     chrome: [
-        "Click the download above.",
-        `Chrome says "Suspicious download blocked". Click that message.`,
+        `Chrome says <b>"Suspicious download blocked"</b>. Click that message.`,
         "Click <b>Download suspicious file</b>.",
         `Open the file. Windows says ${WindowsBox}.`,
     ],
     firefox: [
-        "Click the download above, then open the file from Firefox's list of downloads.",
+        "Open the file from Firefox's list of downloads.",
         `Windows says ${WindowsBox}.`,
     ],
     other: [
-        "Click the download above, then open the file once it has downloaded. If your browser warns about the download, choose to keep it.",
+        "Open the file once it has downloaded. If your browser warns about the download, choose to keep it.",
         `If Windows says ${WindowsBox}.`,
     ],
 };
@@ -115,16 +113,28 @@ ${items}
  * sees one. Its script reads the invitation in the browser and names the installer's download
  * after it, and the installer hands the invitation on to the app from its own file name. A link
  * whose invitation does not read, as one cut short in an email, is told so in place of a
- * download that would join nothing. The script also shows the steps of the browser it runs in.
+ * download that would join nothing.
+ *
+ * People click the download and read nothing else first, so the steps past the warnings come
+ * after the click: until then the page shows the download and, large, that the page will say
+ * what to do next; the click starts the download and turns the page over to the steps of the
+ * browser it is open in. Where no script runs, the steps show from the start.
  */
 export function joinPage(releases: Record<string, Release>): Response
 {
     const offer = releases.windows === undefined
         ? "<p>No installer is available yet.</p>"
         : `<p>Ward Planning runs on Windows. Open this link on your Windows computer.</p>
-<p><a id="download" href="/installer/windows" download="WardPlanning-Setup.exe">Download Ward Planning for Windows</a></p>
+<div id="start">
+<p><a id="download" class="button" href="/installer/windows" download="WardPlanning-Setup.exe">Download Ward Planning for Windows</a></p>
+<p id="notice" hidden>After you click, this page shows what to do next.</p>
+</div>
+<div id="next">
+<h2 id="heading">After the download:</h2>
 <p>Your browser or Windows will warn you about this download, because Ward Planning is new to them. Here is what you will see and what to click:</p>
-${Object.keys(Steps).map(stepsList).join("\n")}`;
+${Object.keys(Steps).map(stepsList).join("\n")}
+<p id="again" hidden><a id="repeat" href="/installer/windows" download="WardPlanning-Setup.exe">Download again</a></p>
+</div>`;
     const page = `<!doctype html>
 <html lang="en">
 <head>
@@ -135,9 +145,13 @@ ${Object.keys(Steps).map(stepsList).join("\n")}`;
 <style>
 body { font-family: system-ui, sans-serif; max-width: 34em; margin: 2em auto; padding: 0 1em; line-height: 1.5; }
 #invited { font-size: 1.2em; font-weight: bold; }
-#download { display: inline-block; padding: 0.7em 1.4em; border-radius: 0.4em; background: #1f5fa8; color: #ffffff;
+.button { display: inline-block; padding: 0.7em 1.4em; border-radius: 0.4em; background: #1f5fa8; color: #ffffff;
     font-weight: bold; text-decoration: none; }
-li { margin-bottom: 0.4em; }
+#notice { font-size: 1.5em; font-weight: bold; padding: 0.6em 0.8em; border: 3px solid #d98e00; border-radius: 0.4em;
+    background: #fff1c2; color: #3a2a00; }
+#next h2 { font-size: 1.6em; margin-bottom: 0.2em; }
+.steps { font-size: 1.25em; }
+li { margin-bottom: 0.6em; }
 </style>
 </head>
 <body>
@@ -153,6 +167,7 @@ const downloadName = (${downloadName.toString()});
 const browserOf = (${browserOf.toString()});
 const brands = navigator.userAgentData ? navigator.userAgentData.brands.map((each) => each.brand) : [];
 const browser = browserOf(navigator.userAgent, brands);
+const browserNames = { edge: "Edge", chrome: "Chrome", firefox: "Firefox" };
 for (const steps of document.querySelectorAll(".steps"))
 {
     steps.hidden = steps.dataset.browser !== browser;
@@ -160,6 +175,23 @@ for (const steps of document.querySelectorAll(".steps"))
 const hash = location.hash.slice(1);
 const link = readLink(hash, ${JSON.stringify(InvitationPattern)});
 const download = document.getElementById("download");
+function showNext()
+{
+    document.getElementById("start").hidden = true;
+    document.getElementById("again").hidden = false;
+    const next = document.getElementById("next");
+    next.hidden = false;
+    next.scrollIntoView();
+}
+if (download !== null)
+{
+    // The steps wait for the click, which is when they are wanted.
+    document.getElementById("heading").textContent =
+        browserNames[browser] === undefined ? "Next:" : "Next, in " + browserNames[browser] + ":";
+    document.getElementById("next").hidden = true;
+    document.getElementById("notice").hidden = false;
+    download.addEventListener("click", showNext);
+}
 if (link !== null)
 {
     const invited = document.getElementById("invited");
@@ -171,6 +203,7 @@ if (link !== null)
     if (download !== null)
     {
         download.download = downloadName(link.invitation, link.ward);
+        document.getElementById("repeat").download = download.download;
         for (const last of document.querySelectorAll(".last"))
         {
             last.textContent =

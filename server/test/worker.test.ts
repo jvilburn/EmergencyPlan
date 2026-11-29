@@ -158,6 +158,17 @@ describe("joining through a link", () =>
         expect(page).toContain("Open this link on your Windows computer");
         expect(page).toContain("because Ward Planning is new to them");
 
+        // The steps wait for the click on the download: until then the page says, large, that
+        // it will show what to do next. With no script they show from the start.
+        expect(page).toContain('<p id="notice" hidden>After you click, this page shows what to do next.</p>');
+        expect(page).toContain("#notice { font-size: 1.5em; font-weight: bold;");
+        expect(page).toContain('<div id="next">\n<h2 id="heading">After the download:</h2>');
+        expect(page).toContain('document.getElementById("next").hidden = true;');
+        expect(page).toContain('document.getElementById("notice").hidden = false;');
+        expect(page).toContain('download.addEventListener("click", showNext);');
+        expect(page).toContain('"Next, in " + browserNames[browser] + ":"');
+        expect(page).toContain('<p id="again" hidden><a id="repeat" href="/installer/windows"');
+
         // Every browser's steps are in the page, the general ones showing until the script
         // shows the steps of the browser it runs in.
         expect(page).toContain(`const browserOf = (${browserOf.toString()});`);
@@ -231,9 +242,9 @@ describe("joining through a link", () =>
         expect(browserOf("", [])).toBe("other");
 
         // What each browser showed for this installer, in the words to look for.
-        expect(Steps.edge.join(" ")).toContain("isn't commonly downloaded");
+        expect(Steps.edge.join(" ")).toContain(`<b>"isn't commonly downloaded"</b>`);
         expect(Steps.edge.join(" ")).toContain("<b>Keep anyway</b>");
-        expect(Steps.chrome.join(" ")).toContain("Suspicious download blocked");
+        expect(Steps.chrome.join(" ")).toContain('<b>"Suspicious download blocked"</b>');
         expect(Steps.chrome.join(" ")).toContain("<b>Download suspicious file</b>");
         for (const browser of ["firefox", "other"])
         {
