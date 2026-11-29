@@ -15,4 +15,5 @@ private slots:
     void parseRefusesWhatIsNotACode();
     void messagesSpeakToTheRightPerson();
     void theButtonCopiesTheMessageAlone();
+    void theMessageIsCopiedWithItsLinkAsALink();
 };

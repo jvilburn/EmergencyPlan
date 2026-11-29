@@ -184,11 +184,11 @@ void WardSharing::showLink(WardSession& session, const QByteArray& invite, QWidg
     {
         SendLinkDialog dialog(SendLinkDialog::userInstructions(entry.invitedUser()->label),
                               SendLinkDialog::userMessage(session.ownUser().name(), document.wardName(), link),
-                              tr("Copy Message"), parent);
+                              link, tr("Copy Message"), parent);
         dialog.exec();
         return;
     }
-    SendLinkDialog dialog(SendLinkDialog::deviceInstructions(), link, tr("Copy Link"), parent);
+    SendLinkDialog dialog(SendLinkDialog::deviceInstructions(), link, link, tr("Copy Link"), parent);
     dialog.exec();
 }
 

@@ -7,6 +7,7 @@
 
 #include <QClipboard>
 #include <QGuiApplication>
+#include <QMimeData>
 #include <QPushButton>
 #include <QTest>
 
@@ -61,7 +62,8 @@ void InvitationLinkTest::messagesSpeakToTheRightPerson()
 
 void InvitationLinkTest::theButtonCopiesTheMessageAlone()
 {
-    SendLinkDialog dialog(SendLinkDialog::deviceInstructions(), "https://example.test/open#abc", "Copy Link", nullptr);
+    SendLinkDialog dialog(SendLinkDialog::deviceInstructions(), "https://example.test/open#abc",
+                          "https://example.test/open#abc", "Copy Link", nullptr);
     QGuiApplication::clipboard()->setText("something else");
 
     QPushButton* copy = nullptr;
@@ -77,4 +79,37 @@ void InvitationLinkTest::theButtonCopiesTheMessageAlone()
     copy->click();
 
     QCOMPARE(QGuiApplication::clipboard()->text(), QString("https://example.test/open#abc"));
+}
+
+void InvitationLinkTest::theMessageIsCopiedWithItsLinkAsALink()
+{
+    QString link = "https://example.test/open#abc.Smith%20%26%20Jones%20Ward";
+    QString message = SendLinkDialog::userMessage("John", "Smith & Jones <2nd> Ward", link);
+
+    // The words are kept as words, and the link, whole, is the one link.
+    QCOMPARE(SendLinkDialog::richText(message, link),
+             QString("John is sharing Smith &amp; Jones &lt;2nd&gt; Ward with you in Ward Planning. Click to open "
+                     "it:<br><a href=\"https://example.test/open#abc.Smith%20%26%20Jones%20Ward\">"
+                     "https://example.test/open#abc.Smith%20%26%20Jones%20Ward</a>"));
+    QCOMPARE(SendLinkDialog::richText(link, link), QString("<a href=\"%1\">%1</a>").arg(link));
+
+    SendLinkDialog dialog(SendLinkDialog::userInstructions("Paula"), message, link, "Copy Message", nullptr);
+    QGuiApplication::clipboard()->setText("something else");
+    QPushButton* copy = nullptr;
+    const QList<QPushButton*> buttons = dialog.findChildren<QPushButton*>();
+    for (QPushButton* button : buttons)
+    {
+        if (button->text() == "Copy Message")
+        {
+            copy = button;
+        }
+    }
+    QVERIFY(copy != nullptr);
+    copy->click();
+
+    // Both forms are on the clipboard: the words for a text message, the link for an email.
+    const QMimeData* copied = QGuiApplication::clipboard()->mimeData();
+    QCOMPARE(copied->text(), message);
+    QVERIFY(copied->hasHtml());
+    QVERIFY(copied->html().contains(QString("<a href=\"%1\">%1</a>").arg(link)));
 }

@@ -5,13 +5,15 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMimeData>
 #include <QPushButton>
 #include <QVBoxLayout>
 
-SendLinkDialog::SendLinkDialog(const QString& instructions, const QString& message, const QString& copyLabel,
-                               QWidget* parent)
+SendLinkDialog::SendLinkDialog(const QString& instructions, const QString& message, const QString& link,
+                               const QString& copyLabel, QWidget* parent)
     : QDialog(parent)
     , m_message(message)
+    , m_link(link)
 {
     setWindowTitle(tr("Invitation"));
     QVBoxLayout* layout = new QVBoxLayout(this);
@@ -59,7 +61,18 @@ QString SendLinkDialog::deviceInstructions()
     return tr("Your invitation is ready. Open this link on your other device:");
 }
 
+QString SendLinkDialog::richText(const QString& message, const QString& link)
+{
+    QString address = link.toHtmlEscaped();
+    QString anchor = QString("<a href=\"%1\">%1</a>").arg(address);
+    return message.toHtmlEscaped().replace(address, anchor).replace('\n', "<br>");
+}
+
 void SendLinkDialog::onCopyMessage()
 {
-    QGuiApplication::clipboard()->setText(m_message);
+    // The clipboard takes ownership of what it is given.
+    QMimeData* copied = new QMimeData();
+    copied->setText(m_message);
+    copied->setHtml(richText(m_message, m_link));
+    QGuiApplication::clipboard()->setMimeData(copied);
 }

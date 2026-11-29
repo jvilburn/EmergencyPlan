@@ -1479,7 +1479,9 @@ seed for `crypto_box_seed_keypair`, and subkey 2 the seed for `crypto_sign_seed_
    on the server, in a dialog that speaks to the inviting user - *Your invitation for Bob is
    ready. Send Bob this message, by email or text:* - over the message to pass on, set apart
    in a box with *Copy Message*: *Alice Smith is sharing Tanglewood Ward with you in
-   Ward Planning. Click to open it:* and the link. A browser keeps what follows the `#` to itself, so
+   Ward Planning. Click to open it:* and the link. *Copy Message* copies it both as plain text
+   and as rich text in which the link is a link, so pasted into an email it arrives clickable
+   and whole, and pasted into a text message it is the words. A browser keeps what follows the `#` to itself, so
    the server serves one join page for every invitation, and no request to it carries a seed.
    The ward's name, percent-encoded, is there for the person to read and decides nothing:
    the page greets with it, *Tanglewood Ward has been shared with you in Ward Planning.*,

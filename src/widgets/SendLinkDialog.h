@@ -11,9 +11,12 @@ class SendLinkDialog : public QDialog
     Q_OBJECT
 
 public:
-    /// instructions speak to the inviting user, and message is what the button named copyLabel
-    /// copies: Copy Message for a message to pass on, Copy Link for a link alone.
-    SendLinkDialog(const QString& instructions, const QString& message, const QString& copyLabel, QWidget* parent);
+    /// instructions speak to the inviting user, and message, which holds link, is what the
+    /// button named copyLabel copies: Copy Message for a message to pass on, Copy Link for a
+    /// link alone. It is copied as plain text and as richText, so an email takes the link as a
+    /// link and a text message takes the words.
+    SendLinkDialog(const QString& instructions, const QString& message, const QString& link,
+                   const QString& copyLabel, QWidget* parent);
 
     /// What the inviting user is told for an invitation to invitee, a new user.
     static QString userInstructions(const QString& invitee);
@@ -24,9 +27,13 @@ public:
     /// What the inviting user is told for an invitation to another of their own devices.
     static QString deviceInstructions();
 
+    /// message as HTML, line for line, with link, which it holds, made a link.
+    static QString richText(const QString& message, const QString& link);
+
 private slots:
     void onCopyMessage();
 
 private:
     QString m_message;
+    QString m_link;
 };
