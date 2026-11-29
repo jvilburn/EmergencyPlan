@@ -45,12 +45,77 @@ export function downloadName(invitation: string, ward: string): string
 }
 
 /**
+ * Whose steps the page shows: "edge", "chrome" or "firefox" for a browser that says it is that
+ * one, and "other" for the rest. brands are the names navigator.userAgentData lists, which Edge
+ * and Chrome have and Firefox lacks; a browser built on Chrome's engine lists its own name
+ * there, not Chrome's. The join page runs this in the browser, as readLink.
+ */
+export function browserOf(userAgent: string, brands: string[]): string
+{
+    if (brands.includes("Microsoft Edge"))
+    {
+        return "edge";
+    }
+    if (brands.includes("Google Chrome"))
+    {
+        return "chrome";
+    }
+    if (brands.length === 0 && userAgent.includes("Firefox/"))
+    {
+        return "firefox";
+    }
+    return "other";
+}
+
+/** What Windows shows for an installer it does not know, and the two clicks past it. */
+const WindowsBox = `"Windows protected your PC", click <b>More info</b>, then <b>Run anyway</b>`;
+
+/**
+ * The steps from the download to the app starting, for each browser browserOf names: what that
+ * browser and Windows say about an installer they do not know, and what to click. Each is what
+ * the browser showed for this installer when it was tried. The page adds a last step, the same
+ * for all.
+ */
+export const Steps: Record<string, string[]> = {
+    edge: [
+        "Click the download above.",
+        `Edge says the file "isn't commonly downloaded". Click the three dots (<b>...</b>) beside that message, then <b>Keep</b>.`,
+        "In the box that opens, click the small arrow on the <b>Delete</b> button, then <b>Keep anyway</b>.",
+        "Click <b>Open file</b>.",
+    ],
+    chrome: [
+        "Click the download above.",
+        `Chrome says "Suspicious download blocked". Click that message.`,
+        "Click <b>Download suspicious file</b>.",
+        `Open the file. Windows says ${WindowsBox}.`,
+    ],
+    firefox: [
+        "Click the download above, then open the file from Firefox's list of downloads.",
+        `Windows says ${WindowsBox}.`,
+    ],
+    other: [
+        "Click the download above, then open the file once it has downloaded. If your browser warns about the download, choose to keep it.",
+        `If Windows says ${WindowsBox}.`,
+    ],
+};
+
+/** The steps of one browser as a list, shown from the start only for "other", which the script changes. */
+function stepsList(browser: string): string
+{
+    const items = Steps[browser].map((step) => `<li>${step}</li>`).join("\n");
+    return `<ol class="steps" data-browser="${browser}"${browser === "other" ? "" : " hidden"}>
+${items}
+<li class="last">Ward Planning installs and opens.</li>
+</ol>`;
+}
+
+/**
  * The page an invitation link opens. The invitation is the part of the link after the #, which
  * a browser keeps to itself, so this page is the same for every invitation and the server never
  * sees one. Its script reads the invitation in the browser and names the installer's download
  * after it, and the installer hands the invitation on to the app from its own file name. A link
  * whose invitation does not read, as one cut short in an email, is told so in place of a
- * download that would join nothing.
+ * download that would join nothing. The script also shows the steps of the browser it runs in.
  */
 export function joinPage(releases: Record<string, Release>): Response
 {
@@ -58,11 +123,8 @@ export function joinPage(releases: Record<string, Release>): Response
         ? "<p>No installer is available yet.</p>"
         : `<p>Ward Planning runs on Windows. Open this link on your Windows computer.</p>
 <p><a id="download" href="/installer/windows" download="WardPlanning-Setup.exe">Download Ward Planning for Windows</a></p>
-<ol>
-<li>Click the download, then open the file once it has downloaded.</li>
-<li>If Windows says "Windows protected your PC", click <b>More info</b>, then <b>Run anyway</b>.</li>
-<li id="last">Ward Planning installs and opens.</li>
-</ol>`;
+<p>Your browser or Windows will warn you about this download, because Ward Planning is new to them. Here is what you will see and what to click:</p>
+${Object.keys(Steps).map(stepsList).join("\n")}`;
     const page = `<!doctype html>
 <html lang="en">
 <head>
@@ -88,6 +150,13 @@ ${offer}
 <script>
 const readLink = (${readLink.toString()});
 const downloadName = (${downloadName.toString()});
+const browserOf = (${browserOf.toString()});
+const brands = navigator.userAgentData ? navigator.userAgentData.brands.map((each) => each.brand) : [];
+const browser = browserOf(navigator.userAgent, brands);
+for (const steps of document.querySelectorAll(".steps"))
+{
+    steps.hidden = steps.dataset.browser !== browser;
+}
 const hash = location.hash.slice(1);
 const link = readLink(hash, ${JSON.stringify(InvitationPattern)});
 const download = document.getElementById("download");
@@ -102,10 +171,13 @@ if (link !== null)
     if (download !== null)
     {
         download.download = downloadName(link.invitation, link.ward);
-        document.getElementById("last").textContent =
-            "Ward Planning installs and opens. It asks for a name for this computer, your name and your email, "
-            + "then asks whether to open "
-            + (link.ward !== "" ? link.ward : "the ward") + ".";
+        for (const last of document.querySelectorAll(".last"))
+        {
+            last.textContent =
+                "Ward Planning installs and opens. It asks for a name for this computer, your name and your email, "
+                + "then asks whether to open "
+                + (link.ward !== "" ? link.ward : "the ward") + ".";
+        }
     }
 }
 else if (hash !== "")

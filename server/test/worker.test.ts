@@ -1,7 +1,7 @@
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { downloadPage } from "../src/download";
-import { InvitationPattern, downloadName, joinPage, readLink } from "../src/join";
+import { InvitationPattern, Steps, browserOf, downloadName, joinPage, readLink } from "../src/join";
 import releases from "../src/releases.json";
 import { IdBytes, KeyBytes, channelLine, encode, readVersion, writeLine } from "../src/wire";
 import { Channel, Device, framed, newDevice, newDocument, random, signed, version } from "./clients";
@@ -155,8 +155,26 @@ describe("joining through a link", () =>
         expect(page).toContain("It asks for a name for this computer, your name and your email, ");
         expect(page).toContain('"then asks whether to open "');
         expect(page).toContain('href="/installer/windows"');
-        expect(page).toContain("Run anyway");
         expect(page).toContain("Open this link on your Windows computer");
+        expect(page).toContain("because Ward Planning is new to them");
+
+        // Every browser's steps are in the page, the general ones showing until the script
+        // shows the steps of the browser it runs in.
+        expect(page).toContain(`const browserOf = (${browserOf.toString()});`);
+        expect(page).toContain('steps.hidden = steps.dataset.browser !== browser;');
+        expect(page).toContain('<ol class="steps" data-browser="other">');
+        for (const browser of ["edge", "chrome", "firefox"])
+        {
+            expect(page).toContain(`<ol class="steps" data-browser="${browser}" hidden>`);
+        }
+        for (const steps of Object.values(Steps))
+        {
+            for (const step of steps)
+            {
+                expect(page).toContain(`<li>${step}</li>`);
+            }
+        }
+        expect(page.split('<li class="last">Ward Planning installs and opens.</li>').length).toBe(5);
         expect(page).toContain('<p id="incomplete" hidden>This invitation link is not complete.');
     });
 
@@ -198,6 +216,29 @@ describe("joining through a link", () =>
         expect(long.split(".").length).toBe(3);
         expect(long.length).toBeLessThanOrEqual("WardPlanning-".length + 40 + 1 + 66 + 4);
         expect(long.endsWith(`-${invitation}.exe`)).toBe(true);
+    });
+
+    it("shows a browser the steps of its own kind", () =>
+    {
+        const chromium = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36";
+        expect(browserOf(`${chromium} Edg/157.0.0.0`, ["Chromium", "Microsoft Edge", "Not A Brand"])).toBe("edge");
+        expect(browserOf(chromium, ["Chromium", "Google Chrome", "Not A Brand"])).toBe("chrome");
+        expect(browserOf("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0", [])).toBe("firefox");
+
+        // A browser built on Chrome's engine sends Chrome's user agent and lists its own name.
+        expect(browserOf(chromium, ["Chromium", "Brave", "Not A Brand"])).toBe("other");
+        expect(browserOf(chromium, [])).toBe("other");
+        expect(browserOf("", [])).toBe("other");
+
+        // What each browser showed for this installer, in the words to look for.
+        expect(Steps.edge.join(" ")).toContain("isn't commonly downloaded");
+        expect(Steps.edge.join(" ")).toContain("<b>Keep anyway</b>");
+        expect(Steps.chrome.join(" ")).toContain("Suspicious download blocked");
+        expect(Steps.chrome.join(" ")).toContain("<b>Download suspicious file</b>");
+        for (const browser of ["firefox", "other"])
+        {
+            expect(Steps[browser].join(" ")).toContain("<b>More info</b>, then <b>Run anyway</b>");
+        }
     });
 
     it("offers no download while there is no Windows release", async () =>

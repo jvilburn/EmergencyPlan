@@ -1485,7 +1485,10 @@ seed for `crypto_box_seed_keypair`, and subkey 2 the seed for `crypto_sign_seed_
    the server serves one join page for every invitation, and no request to it carries a seed.
    The ward's name, percent-encoded, is there for the person to read and decides nothing:
    the page greets with it, *Tanglewood Ward has been shared with you in Ward Planning.*,
-   over one button, *Download Ward Planning for Windows*, and the steps that follow it.
+   over one button, *Download Ward Planning for Windows*, and the steps that follow it. The
+   steps are those of the browser the page is open in: what Edge, Chrome or Firefox says
+   about an installer it does not know, then what Windows says, in the words each showed for
+   this installer, and what to click; any other browser gets the same steps in general words.
    The page's script names the installer's download after the ward and the invitation,
    `WardPlanning-Tanglewood-<document id>.<seed>.exe`, with the letters and digits of the
    ward's name less a closing *Ward*; a link whose invitation does not read, as
