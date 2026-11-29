@@ -162,6 +162,9 @@ describe("joining through a link", () =>
         // it will show what to do next. With no script they show from the start.
         expect(page).toContain('<p id="notice" hidden>After you click, this page shows what to do next.</p>');
         expect(page).toContain("#notice { font-size: 1.5em; font-weight: bold;");
+        // Each is set apart in a box of its own color.
+        expect(page).toContain("border: 3px solid #d98e00; border-radius: 0.4em;");
+        expect(page).toContain("#next { padding: 0.2em 1em 0.6em; border: 3px solid #1f5fa8; border-radius: 0.4em; background: #e8f1fb; }");
         expect(page).toContain('<div id="next">\n<h2 id="heading">After the download:</h2>');
         expect(page).toContain('document.getElementById("next").hidden = true;');
         expect(page).toContain('document.getElementById("notice").hidden = false;');

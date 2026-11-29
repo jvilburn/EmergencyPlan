@@ -149,6 +149,7 @@ body { font-family: system-ui, sans-serif; max-width: 34em; margin: 2em auto; pa
     font-weight: bold; text-decoration: none; }
 #notice { font-size: 1.5em; font-weight: bold; padding: 0.6em 0.8em; border: 3px solid #d98e00; border-radius: 0.4em;
     background: #fff1c2; color: #3a2a00; }
+#next { padding: 0.2em 1em 0.6em; border: 3px solid #1f5fa8; border-radius: 0.4em; background: #e8f1fb; }
 #next h2 { font-size: 1.6em; margin-bottom: 0.2em; }
 .steps { font-size: 1.25em; }
 li { margin-bottom: 0.6em; }
